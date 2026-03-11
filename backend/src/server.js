@@ -3,12 +3,16 @@
 const express = require('express'); // API server framework
 const cors = require('cors'); // allow frontend to access backend APIs
 const dotenv = require('dotenv'); 
-const movieRoutes = require('./routes/movieRoutes.js');
+
+const favoriteRoutes = require('./routes/favoriteRoutes.js');
 
 dotenv.config(); // Load environment variables
 
 const app = express(); // Initialize express app
 const pool = require('./db/db.js'); // Import the database connection pool
+pool.on("connect", () => {
+  console.log("Connected to PostgreSQL");
+})
 
 // Middleware - will be executed for every request
 app.use(cors()); // Enable CORS for all routes
@@ -29,7 +33,7 @@ app.get("/api/test-db", async (req, res) => {
   }
 });
 
-app.use('/api/movies', movieRoutes);
+app.use('/api/favorites', favoriteRoutes);
 
 // Define the port and start the server
 const PORT = process.env.PORT || 5001; // Use environment variable or default to 5001
