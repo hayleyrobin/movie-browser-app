@@ -1,7 +1,7 @@
 // entry point for backend server - connects to database and starts server
 
 const express = require('express'); // API server framework
-const cors = require('cors'); // allow frontend to access backend APIs
+const cors = require('cors'); // allow frontend to access backend APIs (react on 1 port cab takj to express on another port)
 const dotenv = require('dotenv'); 
 
 const favoriteRoutes = require('./routes/favoriteRoutes.js');
