@@ -3,38 +3,67 @@ import { FaHeart, FaRegHeart } from 'react-icons/fa'; // Import heart icons
 import { useState, useEffect } from 'react';
 
 const MovieInfo = ({ movie }) => {
-    const [isFavorite, setIsFavorite] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => { // Check if the movie is already a favorite
-    const checkIfFavorite = () => {
-        const storedFavorites = JSON.parse(localStorage.getItem("favoriteMovies")) || [];
-        const isFav = storedFavorites.some((fav) => fav.id === movie.id);
+    const checkIfFavorite = async () => {
+      try{
+        const response = await fetch("http://localhost:5001/api/favorites"); // calls backend
+        const favorites = await response.json(); // converts response into javascript data
+
+        const isFav = favorites.some((fav) => fav.movie_id === movie.id);
         setIsFavorite(isFav);
+      } catch(error){
+        console.error("Error checking favorites:", error);
+      }
     };
     checkIfFavorite(); 
   }, [movie.id]);
 
-  const toggleFavorite = (e) => { // Add or remove movie from favorites
-    const storedFavorites = JSON.parse(localStorage.getItem("favoriteMovies")) || [];
-    const isFav = storedFavorites.some((fav) => fav.id === movie.id);
+  // sends the movie to your backend wit
+  const handleAddFavorite = async () => {
+    try {
+      const response = await fetch("http://localhost:5001/api/favorites", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          movie_id: movie.id,
+          title: movie.title,
+          poster_path: movie.poster_path,
+          overview: movie.overview,
+          vote_average: movie.vote_average,
+          release_date: movie.release_date,
+        }),
+      });
 
-    let updatedFavorites; 
-    if (isFav) { 
-      updatedFavorites = storedFavorites.filter((fav) => fav.id !== movie.id); // Remove from favorites 
-    } else { // Add to favorites
-      const movieData = {
-        id: movie.id,
-        title: movie.title,
-        poster_path: movie.poster_path,
-        overview: movie.overview,
-        vote_average: movie.vote_average,
-        release_date: movie.release_date,
-      };
-      updatedFavorites = [...storedFavorites, movieData]; // Add to favorites
+      if(!response.ok)// if response was not succesfull
+      {
+        throw new Error("Failed to add favorite");
+      }
+
+      const data = await response.json();
+      console.log("added favorite:", data);
+
+      //then turns the heart red with
+      setIsFavorite(true);
+      
+    } catch (error) {
+      console.error("Error adding favorite:", error);
     }
 
-    localStorage.setItem("favoriteMovies", JSON.stringify(updatedFavorites)); // Update localStorage
-    setIsFavorite(!isFav);
+  }
+
+  // Add or remove movie from favorites
+  const toggleFavorite = async (e) => { 
+    e.preventDefault();
+
+    if(isFavorite){
+      console.log("Already favorited. Delete endpoint not added yet.");
+      return;
+    }
+    await handleAddFavorite();
   };
     return (
         <div className="movie-info-card">
@@ -44,17 +73,14 @@ const MovieInfo = ({ movie }) => {
                 <p>{movie.overview}</p>  
             </Link>
             <button
-                onClick={(e) => {
-                    e.preventDefault();
-                    toggleFavorite();
-                }}
+                onClick={(e) => toggleFavorite(e)}
                 style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontSize: "24px",
-                marginTop: "5px",
-                color: isFavorite ? "red" : "white",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "24px",
+                  marginTop: "5px",
+                  color: isFavorite ? "red" : "white",
                 }}>
                 {isFavorite ? <FaHeart /> : <FaRegHeart />}
             </button>
